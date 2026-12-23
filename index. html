@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HesapLab – LGS ve YKS Net/Puan Hesaplama</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#17243a;--muted:#66758c;--line:#e2e9f2;--blue:#315eea;--pale:#eaf0ff;--green:#0b8a63}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:linear-gradient(120deg,#152a52,#315eea);color:#fff;padding:27px 18px}
+.wrap{max-width:900px;margin:auto}.brand{font-size:27px;font-weight:900;letter-spacing:-.8px}.brand span{color:#a9f0d0}.tagline{color:#d7e2ff;margin-top:3px}
+main{max-width:900px;margin:24px auto;padding:0 15px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:21px;box-shadow:0 8px 28px #203a6410}
+h1{font-size:22px;margin:0 0 5px}.lead{color:var(--muted);margin:0 0 18px}.tabs{display:flex;gap:9px;margin:0 0 17px}.tabs button{width:auto;flex:1;margin:0;background:#e8edf7;color:#263854}.tabs button.active{background:var(--blue);color:#fff}
+.section-title{font-size:16px;font-weight:850;margin:20px 0 9px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.field label{display:block;font-size:13px;font-weight:750;margin-bottom:5px}.field input,.field select{width:100%;padding:10px;border:1px solid #d6dfeb;border-radius:10px;background:white;color:var(--ink);font:inherit}.field input:focus,.field select:focus{outline:2px solid #b9c9ff;border-color:var(--blue)}
+.subject{border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}.subject-head{font-weight:800;margin-bottom:8px}.subject .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.subject small{color:var(--muted)}
+button{border:0;border-radius:11px;background:var(--blue);color:#fff;font-weight:800;padding:13px 18px;margin-top:17px;width:100%;cursor:pointer;font:inherit}
+.result{display:none;margin-top:18px;padding:17px;background:var(--pale);border-radius:13px}.result.show{display:block}.muted{color:var(--muted);font-size:13px}.big{font-size:35px;line-height:1.2;font-weight:900;color:var(--blue);margin:4px 0 8px}.score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.score{background:#fff;border:1px solid #dce5fb;border-radius:12px;padding:12px}.score b{display:block;font-size:23px;color:var(--blue)}.notice{margin-top:15px;padding:13px;border:1px solid #ead9a7;background:#fff8e8;border-radius:12px;color:#70551c;font-size:13px}.result table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}.result td,.result th{padding:7px;border-bottom:1px solid #d8e2f8;text-align:left}.result td:last-child,.result th:last-child{text-align:right}.hide{display:none}.footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 12px}.sources a{color:var(--blue)}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}.score-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">Hesap<span>Lab</span> ✦</div><div class="tagline">LGS ve YKS için net ve tahmini puan hesaplama</div></div></header>
+<main><section class="card">
+<h1>Sınav hesaplama</h1><p class="lead">Doğru ve yanlış sayılarını gir; ders ders netini ve 2026 sınav yapısına göre yaklaşık puan göstergesini gör.</p>
+<div class="tabs"><button id="tabLgs" class="active" type="button">LGS</button><button id="tabYks" type="button">YKS</button></div>
+
+<div id="lgsPanel">
+<div class="muted">LGS • 3 yanlış 1 doğruyu götürür • Her testte boş sayısı otomatik hesaplanır.</div>
+<div id="lgsFields"></div>
+<button id="calcLgs" type="button">LGS net ve puanımı hesapla</button>
+<div class="result" id="lgsResult" aria-live="polite"></div>
+</div>
+
+<div id="yksPanel" class="hide">
+<div class="muted">YKS • 4 yanlış 1 doğruyu götürür. Önce puan türünü seç, sonra ilgili testleri doldur.</div>
+<div class="grid" style="margin-top:13px">
+ <div class="field"><label for="scoreType">Puan türü</label><select id="scoreType"><option value="TYT">TYT</option><option value="SAY">Sayısal (SAY)</option><option value="EA">Eşit Ağırlık (EA)</option><option value="SOZ">Sözel (SÖZ)</option><option value="DIL">Dil (DİL)</option></select></div>
+ <div class="field"><label for="diploma">Diploma notu (0–100)</label><input id="diploma" type="number" min="0" max="100" step="0.01" placeholder="Örn. 85"></div>
+</div>
+<div class="section-title">TYT testleri</div><div id="tytFields"></div>
+<div id="aytArea"><div class="section-title">AYT / YDT testleri</div><div id="aytFields"></div></div>
+<button id="calcYks" type="button">YKS net ve puanımı hesapla</button>
+<div class="result" id="yksResult" aria-live="polite"></div>
+</div>
+<div class="notice"><b>Puan hakkında önemli not:</b> Netler, 2026 MEB/ÖSYM kılavuzlarındaki yanlış-cevap kurallarına göre hesaplanır. Resmî puanlar ise sınava giren adayların test ortalamaları ve standart sapmalarıyla standartlaştırılır. Bu nedenle bu sitedeki puan, 2026 test ağırlıklarını kullanan basitleştirilmiş bir <b>tahmini puan göstergesidir</b>; resmî sonuç veya kesin puan tahmini değildir. Yerleştirme puanı da resmî sonuç belgesindeki puanla aynı olmayabilir.</div>
+<div class="sources muted">Referans: <a href="https://www.meb.gov.tr/meb_iys_dosyalar/2026_04/03170012_LGS_Basvuru_ve_Uygulama_Kilavuzu_2026_.pdf" target="_blank" rel="noopener">MEB 2026 LGS Kılavuzu</a> · <a href="https://safranaotml.meb.k12.tr/meb_iys_dosyalar/78/05/967379/dosyalar/2026_05/69fb327271c6a484318532_YKS_BA%C5%9EVURU_KILAVUZU.pdf" target="_blank" rel="noopener">ÖSYM 2026 YKS Kılavuzu</a></div>
+<div class="section-title">LGS puanımla hangi liseleri inceleyebilirim?</div>
+<p class="muted">İlini ve lise türünü seç. 2026 yerleştirme sonuçlarına ait okul taban puanlarını MEB’in resmî okul arama platformunda inceleyebilirsin.</p>
+<div class="grid" style="margin-top:12px">
+ <div class="field"><label for="province">İl seç</label><select id="province"><option value="">İl seçiniz</option><option>Adana</option><option>Adıyaman</option><option>Afyonkarahisar</option><option>Ağrı</option><option>Amasya</option><option>Ankara</option><option>Antalya</option><option>Artvin</option><option>Aydın</option><option>Balıkesir</option><option>Bilecik</option><option>Bingöl</option><option>Bitlis</option><option>Bolu</option><option>Burdur</option><option>Bursa</option><option>Çanakkale</option><option>Çankırı</option><option>Çorum</option><option>Denizli</option><option>Diyarbakır</option><option>Edirne</option><option>Elazığ</option><option>Erzincan</option><option>Erzurum</option><option>Eskişehir</option><option>Gaziantep</option><option>Giresun</option><option>Gümüşhane</option><option>Hakkâri</option><option>Hatay</option><option>Isparta</option><option>Mersin</option><option>İstanbul</option><option>İzmir</option><option>Kars</option><option>Kastamonu</option><option>Kayseri</option><option>Kırklareli</option><option>Kırşehir</option><option>Kocaeli</option><option>Konya</option><option>Kütahya</option><option>Malatya</option><option>Manisa</option><option>Kahramanmaraş</option><option>Mardin</option><option>Muğla</option><option>Muş</option><option>Nevşehir</option><option>Niğde</option><option>Ordu</option><option>Rize</option><option>Sakarya</option><option>Samsun</option><option>Siirt</option><option>Sinop</option><option>Sivas</option><option>Tekirdağ</option><option>Tokat</option><option>Trabzon</option><option>Tunceli</option><option>Şanlıurfa</option><option>Uşak</option><option>Van</option><option>Yozgat</option><option>Zonguldak</option><option>Aksaray</option><option>Bayburt</option><option>Karaman</option><option>Kırıkkale</option><option>Batman</option><option>Şırnak</option><option>Bartın</option><option>Ardahan</option><option>Iğdır</option><option>Yalova</option><option>Karabük</option><option>Kilis</option><option>Osmaniye</option><option>Düzce</option></select></div>
+ <div class="field"><label for="schoolType">Lise türü seç</label><select id="schoolType"><option value="">Tüm lise türleri</option><option>Fen Lisesi</option><option>Anadolu Lisesi</option><option>Sosyal Bilimler Lisesi</option><option>Anadolu İmam Hatip Lisesi</option><option>Mesleki ve Teknik Anadolu Lisesi</option><option>Proje Okulu</option></select></div>
+</div>
+<button id="openMebSchools" type="button">2026 lise taban puanlarını MEB’de incele</button>
+<div class="notice"><b>Önemli:</b> Bu bölüm MEB’in resmî okul arama platformuna yönlendirir; il ve okul türü filtrelerini orada uygulayabilirsin. Okulların taban puanları her yıl değişir. Puanının geçmiş yıl taban puanını geçmesi yerleşme garantisi değildir. Yerel yerleştirmede adres/kayıt alanı ve okul başarı puanı gibi ölçütler de dikkate alınır.</div>
+<div class="sources muted">Resmî kaynak: <a href="https://rotamaarif.meb.gov.tr/" target="_blank" rel="noopener">MEB Rota Maarif – okul ve LGS tercih bilgileri</a></div>
+</section></main>
+<div class="footer">HesapLab • Ücretsiz hesaplama araçları</div>
+<script>
+const $=s=>document.querySelector(s);
+$("#openMebSchools").onclick=()=>{
+ const province=$("#province").value, type=$("#schoolType").value;
+ if(!province){alert("Lütfen önce il seç.");return;}
+ const url="https://rotamaarif.meb.gov.tr/";
+ window.open(url,"_blank","noopener");
+ alert("MEB Rota Maarif açıldı. Okul arama bölümünde il olarak "+province+(type?", okul türü olarak "+type:"")+" seçerek 2026 yerleştirme verilerini inceleyebilirsin.");
+};
+const lgs=[["Türkçe",20,4],["Matematik",20,4],["Fen Bilimleri",20,4],["İnkılap Tarihi",10,1],["Din Kültürü",10,1],["Yabancı Dil",10,1]];
+const tyt=[["Türkçe",40],["Sosyal Bilimler",20],["Temel Matematik",40],["Fen Bilimleri",20]];
+const ayt={
+ SAY:[["Matematik",40,30],["Fizik",14,10],["Kimya",13,10],["Biyoloji",13,10]],
+ EA:[["Matematik",40,30],["Türk Dili ve Edebiyatı",24,18],["Tarih-1",10,7],["Coğrafya-1",6,5]],
+ SOZ:[["Türk Dili ve Edebiyatı",24,18],["Tarih-1",10,7],["Coğrafya-1",6,5],["Tarih-2",11,8],["Coğrafya-2",11,8],["Felsefe Grubu",12,9],["Din Kültürü / İlave Felsefe",6,5]],
+ DIL:[["YDT",80,60]]
+};
+function fields(container,items,prefix){
+ $(container).innerHTML=items.map((x,i)=>`<div class="subject"><div class="subject-head">${x[0]} <small>(${x[1]} soru)</small></div><div class="grid"><div class="field"><label for="${prefix}d${i}">Doğru</label><input id="${prefix}d${i}" type="number" min="0" max="${x[1]}" step="1" value="0"></div><div class="field"><label for="${prefix}w${i}">Yanlış</label><input id="${prefix}w${i}" type="number" min="0" max="${x[1]}" step="1" value="0"></div></div></div>`).join("");
+}
+fields("#lgsFields",lgs,"l");
+fields("#tytFields",tyt,"t");
+function read(items,prefix,divisor){
+ let rows=[],valid=true;
+ items.forEach((x,i)=>{
+  let d=Number($(`#${prefix}d${i}`).value),w=Number($(`#${prefix}w${i}`).value);
+  if(!Number.isInteger(d)||!Number.isInteger(w)||d<0||w<0||d+w>x[1])valid=false;
+  rows.push({name:x[0],d,w,blank:x[1]-d-w,net:d-w/divisor,max:x[1],weight:x[2]||0});
+ });
+ return {rows,valid};
+}
+function netTable(rows){return `<table><tr><th>Ders</th><th>Net</th></tr>${rows.map(r=>`<tr><td>${r.name} <span class="muted">(${r.d}D ${r.w}Y ${r.blank}B)</span></td><td>${r.net.toFixed(2)}</td></tr>`).join("")}</table>`;}
+function showError(el,msg){el.className="result show";el.innerHTML=msg;}
+$("#tabLgs").onclick=()=>{ $("#lgsPanel").classList.remove("hide");$("#yksPanel").classList.add("hide");$("#tabLgs").classList.add("active");$("#tabYks").classList.remove("active");};
+$("#tabYks").onclick=()=>{ $("#yksPanel").classList.remove("hide");$("#lgsPanel").classList.add("hide");$("#tabYks").classList.add("active");$("#tabLgs").classList.remove("active");};
+$("#calcLgs").onclick=()=>{
+ let {rows,valid}=read(lgs,"l",3),r=$("#lgsResult");
+ if(!valid){showError(r,"Lütfen her derste doğru ve yanlış toplamının soru sayısını aşmadığından emin ol.");return;}
+ let total=rows.reduce((s,x)=>s+x.net,0);
+ let weighted=rows.reduce((s,x)=>s+Math.max(0,x.net)*x.weight,0);
+ let max=rows.reduce((s,x)=>s+x.max*x.weight,0);
+ let estimate=100+400*Math.min(1,weighted/max);
+ r.className="result show";
+ r.innerHTML=`<div class="muted">Toplam LGS neti</div><div class="big">${total.toFixed(2)} / 90</div><div class="score-grid"><div class="score"><span class="muted">2026 ağırlıklarına göre tahmini puan göstergesi</span><b>${estimate.toFixed(1)}</b><span class="muted">100–500 ölçeğinde</span></div><div class="score"><span class="muted">Sözel / sayısal net</span><b>${(rows.slice(0,1).concat(rows.slice(3)).reduce((s,x)=>s+x.net,0)).toFixed(2)} / ${(rows[1].net+rows[2].net).toFixed(2)}</b></div></div>${netTable(rows)}<p class="muted">Puan göstergesi, test netlerini 2026 katsayılarıyla ağırlıklandırıp ölçekleyen basit bir modeldir; MEB'in aday ortalaması ve standart sapmasını kullanan resmî hesabı değildir.</p>`;
+};
+function updateAyt(){
+ let type=$("#scoreType").value;
+ $("#aytArea").classList.toggle("hide",type==="TYT");
+ if(type!=="TYT")fields("#aytFields",ayt[type],"a");
+}
+$("#scoreType").onchange=updateAyt;updateAyt();
+function weightedRatio(rows,weights){
+ let numerator=0,denominator=0;
+ rows.forEach((r,i)=>{let wt=weights[i];numerator+=Math.max(0,r.net)/r.max*wt;denominator+=wt;});
+ return denominator?numerator/denominator:0;
+}
+$("#calcYks").onclick=()=>{
+ let type=$("#scoreType").value, t=read(tyt,"t",4),r=$("#yksResult");
+ if(!t.valid){showError(r,"TYT doğru ve yanlış sayılarını kontrol et.");return;}
+ let tr=t.rows,tytNet=tr.reduce((s,x)=>s+x.net,0);
+ let tRatio=weightedRatio(tr,[33,17,33,17]);
+ let base=100+400*tRatio, score=base, detail="";
+ if(type!=="TYT"){
+  let a=read(ayt[type],"a",4);
+  if(!a.valid){showError(r,"AYT/YDT doğru ve yanlış sayılarını kontrol et.");return;}
+  let ar=a.rows, aNet=ar.reduce((s,x)=>s+x.net,0);
+  let aRatio=weightedRatio(ar,ar.map(x=>x.weight));
+  score=100+400*(.4*tRatio+.6*aRatio);
+  detail=`<div class="score"><span class="muted">AYT / YDT toplam neti</span><b>${aNet.toFixed(2)}</b></div>`;
+  detail+=`<div class="section-title">AYT / YDT netleri</div>${netTable(ar)}`;
+ }
+ let diploma=$("#diploma").value===""?null:Number($("#diploma").value);
+ if(diploma!==null&&(!Number.isFinite(diploma)||diploma<0||diploma>100)){showError(r,"Diploma notu 0 ile 100 arasında olmalı.");return;}
+ let obp=diploma===null?null:diploma*5, katkı=obp===null?null:obp*.12;
+ let placement=katkı===null?null:score+katkı;
+ r.className="result show";
+ r.innerHTML=`<div class="muted">${type} • TYT toplam neti</div><div class="big">${tytNet.toFixed(2)}</div><div class="score-grid"><div class="score"><span class="muted">2026 ağırlıklarına göre tahmini sınav puanı</span><b>${score.toFixed(1)}</b><span class="muted">100–500 ölçeğinde</span></div>${detail}<div class="score"><span class="muted">OBP katkısı</span><b>${katkı===null?"—":katkı.toFixed(2)}</b><span class="muted">Diploma notu girilirse</span></div>${placement===null?"":`<div class="score"><span class="muted">Tahmini yerleştirme puanı</span><b>${placement.toFixed(1)}</b><span class="muted">Basitleştirilmiş gösterge + OBP katkısı</span></div>`}</div><div class="section-title">TYT ders netleri</div>${netTable(tr)}${type==="TYT"?"":""}<p class="muted">TYT ağırlıkları: Türkçe %33, Sosyal %17, Matematik %33, Fen %17. Alan puanlarında TYT %40, AYT/YDT %60 ağırlıkla gösterilmiştir. AYT/YDT ders ağırlıkları 2026 kılavuzundaki oranlardır.</p><p class="muted">Bu sonuç, ÖSYM'nin standart puan ve aday dağılımına dayalı resmî puanını taklit etmez. Tercih veya yerleştirme kararı için kullanılmamalıdır.</p>`;
+};
+</script></body></html>
